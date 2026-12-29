@@ -9,10 +9,19 @@
              Title="Авторы"
              BackgroundColor="{DynamicResource PageBackgroundColor}">
 
-    <Grid RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,Auto,*">
+
+        <!-- Поиск по имени -->
+        <SearchBar Grid.Row="0"
+                   Placeholder="Поиск по имени..."
+                   Text="{Binding SearchText}"
+                   Margin="15,0"
+                   BackgroundColor="{DynamicResource PageBackgroundColor}"
+                   TextColor="{DynamicResource PrimaryTextColor}"
+                   PlaceholderColor="{DynamicResource SecondaryTextColor}" />
 
         <!-- Сортировка -->
-        <StackLayout Grid.Row="0"
+        <StackLayout Grid.Row="1"
                      Orientation="Horizontal" 
                      Padding="15,10" 
                      Spacing="10">
@@ -31,7 +40,7 @@
             </Picker>
         </StackLayout>
 
-        <CollectionView Grid.Row="1"
+        <CollectionView Grid.Row="2"
                         ItemsSource="{Binding Authors}"
                         SelectionMode="None">
             <CollectionView.ItemTemplate>
