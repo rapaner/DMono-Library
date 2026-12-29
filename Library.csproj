@@ -10,8 +10,8 @@
 		<Nullable>enable</Nullable>
 
 		<!-- Display Version -->
-		<ApplicationDisplayVersion>3.1</ApplicationDisplayVersion>
-		<ApplicationVersion>56</ApplicationVersion>
+		<ApplicationDisplayVersion>3.2</ApplicationDisplayVersion>
+		<ApplicationVersion>57</ApplicationVersion>
 		<ApplicationId>ru.rapaner.library</ApplicationId>
 		
 		<!-- Enable Material 3 design on Android -->
@@ -59,22 +59,22 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="CommunityToolkit.Maui" Version="17.0.0" />
+		<PackageReference Include="CommunityToolkit.Maui" Version="18.0.0" />
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-		<PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="11.0.0" />
-		<PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="11.0.0" />
-		<PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="11.0.0" />
-		<PackageReference Include="Microsoft.Extensions.Configuration.UserSecrets" Version="11.0.0" />
-		<PackageReference Include="Microsoft.Maui.Controls" Version="11.0.10" />
+		<PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="11.0.1" />
+		<PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="11.0.1" />
+		<PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="11.0.1" />
+		<PackageReference Include="Microsoft.Extensions.Configuration.UserSecrets" Version="11.0.1" />
+		<PackageReference Include="Microsoft.Maui.Controls" Version="11.0.20" />
 		<PackageReference Include="Microsoft.Maui.Controls.Compatibility" Version="10.0.130" />
 		<!--<PackageReference Include="Microsoft.Maui.Resizetizer" Version="[10.0.100]" PrivateAssets="all" NoWarn="NU1605" />-->
-		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.0" />
-		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
-		<PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="11.0.0">
+		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="11.0.1">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
-		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.0">
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>

@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Library.Core.Models;
 using Library.Services;
+using Library.Views;
 using System.Collections.ObjectModel;
 
 namespace Library.ViewModels;
@@ -15,6 +16,7 @@ public partial class AddEditBookViewModel : ObservableObject, IQueryAttributable
     private readonly IDialogService _dialog;
     private Book? _book;
     private bool _isEditMode;
+    private bool _formInitialized;
     private List<Author> _allAuthors = new();
 
     [ObservableProperty]
@@ -55,21 +57,62 @@ public partial class AddEditBookViewModel : ObservableObject, IQueryAttributable
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
+        if (query.TryGetValue("selectedAuthorId", out var selectedId))
+        {
+            if (TryParseInt(selectedId, out var authorId))
+                _ = ApplySelectedAuthorAsync(authorId);
+            return;
+        }
+
+        if (_formInitialized)
+            return;
+
         if (query.TryGetValue("bookId", out var id))
         {
-            int bookId;
-            if (id is int intId) bookId = intId;
-            else if (id is string strId && int.TryParse(strId, out var parsedId)) bookId = parsedId;
-            else return;
+            if (!TryParseInt(id, out var bookId))
+                return;
 
             _isEditMode = true;
             PageTitle = "Редактировать книгу";
+            _formInitialized = true;
             _ = LoadBookForEditAsync(bookId);
         }
         else
         {
+            _formInitialized = true;
             _ = LoadDataAsync();
         }
+    }
+
+    private static bool TryParseInt(object value, out int result)
+    {
+        switch (value)
+        {
+            case int intValue:
+                result = intValue;
+                return true;
+            case string strValue when int.TryParse(strValue, out var parsed):
+                result = parsed;
+                return true;
+            default:
+                result = 0;
+                return false;
+        }
+    }
+
+    private async Task ApplySelectedAuthorAsync(int authorId)
+    {
+        if (SelectedAuthors.Any(a => a.Id == authorId))
+            return;
+
+        var author = await _authorService.GetAuthorByIdAsync(authorId);
+        if (author == null)
+            return;
+
+        SelectedAuthors.Add(author);
+
+        if (_allAuthors.All(a => a.Id != authorId))
+            _allAuthors.Add(author);
     }
 
     private async Task LoadBookForEditAsync(int bookId)
@@ -120,47 +163,14 @@ public partial class AddEditBookViewModel : ObservableObject, IQueryAttributable
     [RelayCommand]
     private async Task AddAuthorAsync()
     {
-        var availableAuthors = _allAuthors
-            .Where(a => !SelectedAuthors.Any(s => s.Id == a.Id))
-            .ToList();
-
-        if (availableAuthors.Count == 0)
+        if (SelectedAuthors.Count == 0)
         {
-            await _dialog.ShowAlertAsync("Ошибка", "Выберите автора из списка", "OK");
+            await _navigation.GoToAsync(nameof(SelectAuthorPage));
             return;
         }
 
-        var authorNames = availableAuthors.Select(a => a.Name).ToArray();
-        var result = await _dialog.ShowActionSheetAsync("Выберите автора", "Отмена", null, authorNames);
-
-        if (result == null || result == "Отмена")
-            return;
-
-        var author = availableAuthors.FirstOrDefault(a => a.Name == result);
-        if (author != null)
-        {
-            SelectedAuthors.Add(author);
-        }
-    }
-
-    [RelayCommand]
-    private async Task NewAuthorAsync()
-    {
-        var result = await _dialog.ShowPromptAsync("Новый автор", "Введите имя автора:", "Добавить", "Отмена");
-
-        if (!string.IsNullOrWhiteSpace(result))
-        {
-            var existingAuthor = _allAuthors.FirstOrDefault(a => a.Name == result);
-            if (existingAuthor != null)
-            {
-                await _dialog.ShowAlertAsync("Внимание", "Такой автор уже существует", "OK");
-                return;
-            }
-
-            var newAuthor = await _authorService.AddAuthorAsync(new Author { Name = result });
-            _allAuthors.Add(newAuthor);
-            SelectedAuthors.Add(newAuthor);
-        }
+        var excludedIds = string.Join(",", SelectedAuthors.Select(a => a.Id));
+        await _navigation.GoToAsync($"{nameof(SelectAuthorPage)}?excludedAuthorIds={excludedIds}");
     }
 
     [RelayCommand]

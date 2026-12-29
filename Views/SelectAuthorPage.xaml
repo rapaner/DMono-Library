@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<base:BasePage x:Class="Library.Views.SelectAuthorPage"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:base="clr-namespace:Library.Views"
+             xmlns:vm="clr-namespace:Library.ViewModels"
+             xmlns:models="clr-namespace:Library.Core.Models;assembly=Library.Core"
+             x:DataType="vm:SelectAuthorViewModel"
+             Title="Выбор автора"
+             BackgroundColor="{DynamicResource PageBackgroundColor}">
+
+    <Grid RowDefinitions="Auto,Auto,*">
+
+        <SearchBar Grid.Row="0"
+                   Placeholder="Поиск по имени..."
+                   Text="{Binding SearchText}"
+                   Margin="15,0"
+                   BackgroundColor="{DynamicResource PageBackgroundColor}"
+                   TextColor="{DynamicResource PrimaryTextColor}"
+                   PlaceholderColor="{DynamicResource SecondaryTextColor}" />
+
+        <Button Grid.Row="1"
+                Text="{Binding SearchText, StringFormat='Создать автора «{0}»'}"
+                Margin="15,10"
+                BackgroundColor="{DynamicResource SecondaryColor}"
+                TextColor="{DynamicResource SecondaryTextColor}"
+                CornerRadius="10"
+                IsVisible="{Binding CanCreateAuthor}"
+                Command="{Binding CreateAuthorCommand}" />
+
+        <Grid Grid.Row="2">
+            <Label Text="Авторы не найдены"
+                   FontSize="14"
+                   TextColor="{DynamicResource SecondaryTextColor}"
+                   HorizontalOptions="Center"
+                   VerticalOptions="Center"
+                   IsVisible="{Binding IsEmpty}" />
+
+            <CollectionView ItemsSource="{Binding Authors}"
+                            SelectionMode="None"
+                            IsVisible="{Binding HasAuthors}">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:Author">
+                        <Border Style="{StaticResource InnerCardStyle}" Margin="15,5">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SelectAuthorViewModel}}, Path=SelectAuthorCommand}"
+                                    CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+                            <Label Text="{Binding Name}"
+                                   FontSize="16"
+                                   FontAttributes="Bold"
+                                   TextColor="{DynamicResource PrimaryTextColor}" />
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </Grid>
+
+    </Grid>
+
+</base:BasePage>

@@ -20,6 +20,9 @@ public partial class AuthorsViewModel : ObservableObject
     [ObservableProperty]
     private int _selectedSortIndex;
 
+    [ObservableProperty]
+    private string _searchText = string.Empty;
+
     public AuthorsViewModel(IAuthorService authorService, INavigationService navigation)
     {
         _authorService = authorService;
@@ -38,12 +41,24 @@ public partial class AuthorsViewModel : ObservableObject
         ApplySort();
     }
 
+    partial void OnSearchTextChanged(string value)
+    {
+        ApplySort();
+    }
+
     private void ApplySort()
     {
+        var filtered = _allAuthors.AsEnumerable();
+
+        if (!string.IsNullOrWhiteSpace(SearchText))
+        {
+            filtered = filtered.Where(a => a.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase));
+        }
+
         var sorted = SelectedSortIndex switch
         {
-            1 => _allAuthors.OrderByDescending(a => a.BookCount).ThenBy(a => a.Name),
-            _ => _allAuthors.OrderBy(a => a.Name)
+            1 => filtered.OrderByDescending(a => a.BookCount).ThenBy(a => a.Name),
+            _ => filtered.OrderBy(a => a.Name)
         };
 
         Authors.Clear();
