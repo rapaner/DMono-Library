@@ -188,6 +188,7 @@ public static class MauiProgram
             builder.Services.AddTransient<AuthorsViewModel>();
             builder.Services.AddTransient<EditAuthorViewModel>();
             builder.Services.AddTransient<EditBookNotesViewModel>();
+            builder.Services.AddTransient<SelectAuthorViewModel>();
 
             // Регистрация страниц
             builder.Services.AddTransient<Views.LoadingPage>();
@@ -208,6 +209,7 @@ public static class MauiProgram
             builder.Services.AddTransient<Views.AuthorsPage>();
             builder.Services.AddTransient<Views.EditAuthorPage>();
             builder.Services.AddTransient<Views.EditBookNotesPage>();
+            builder.Services.AddTransient<Views.SelectAuthorPage>();
 
             // Сервисы выбора книги (keyed)
             builder.Services.AddKeyedSingleton<IBookChooseService, PrioritizedRandomBookChooseService>(Models.BookChooseServiceKey.PrioritizedRandomId);

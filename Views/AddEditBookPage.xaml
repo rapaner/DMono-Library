@@ -37,18 +37,11 @@
                     <!-- Авторы -->
                     <StackLayout>
                         <Label Text="Авторы *" FontSize="14" FontAttributes="Bold" TextColor="{DynamicResource PrimaryTextColor}" />
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="5">
-                            <Button Text="+" Grid.Column="0"
-                                    BackgroundColor="{DynamicResource PrimaryColor}"
-                                    TextColor="{DynamicResource SecondaryTextColor}"
-                                    HorizontalOptions="Fill"
-                                    Command="{Binding AddAuthorCommand}" />
-                            <Button Text="Новый" Grid.Column="1"
-                                    BackgroundColor="{DynamicResource SecondaryColor}"
-                                    TextColor="{DynamicResource SecondaryTextColor}"
-                                    WidthRequest="80"
-                                    Command="{Binding NewAuthorCommand}" />
-                        </Grid>
+                        <Button Text="Добавить автора"
+                                BackgroundColor="{DynamicResource PrimaryColor}"
+                                TextColor="{DynamicResource SecondaryTextColor}"
+                                HorizontalOptions="Fill"
+                                Command="{Binding AddAuthorCommand}" />
 
                         <CollectionView ItemsSource="{Binding SelectedAuthors}" Margin="0,10,0,0">
                             <CollectionView.ItemTemplate>

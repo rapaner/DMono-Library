@@ -29,6 +29,7 @@ public partial class AppShell : Shell
             Routing.RegisterRoute(nameof(AuthorsPage), typeof(AuthorsPage));
             Routing.RegisterRoute(nameof(EditAuthorPage), typeof(EditAuthorPage));
             Routing.RegisterRoute(nameof(EditBookNotesPage), typeof(EditBookNotesPage));
+            Routing.RegisterRoute(nameof(SelectAuthorPage), typeof(SelectAuthorPage));
 
             System.Diagnostics.Debug.WriteLine("=== AppShell routes registered ===");
             System.Diagnostics.Debug.WriteLine("=== AppShell constructor completed ===");
