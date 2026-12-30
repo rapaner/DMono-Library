@@ -12,6 +12,23 @@ public partial class StatisticsPage : BasePage
         InitializeComponent();
         _viewModel = viewModel;
         BindingContext = viewModel;
+        _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+    }
+
+    /// <summary>
+    /// Принудительно перерисовывает графики: Drawable остаётся тем же объектом, поэтому привязка сама перерисовку не запускает
+    /// </summary>
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        switch (e.PropertyName)
+        {
+            case nameof(StatisticsViewModel.ChartDrawable):
+                ReadingChartView.Invalidate();
+                break;
+            case nameof(StatisticsViewModel.HeatmapDrawable):
+                HeatmapView.Invalidate();
+                break;
+        }
     }
 
     protected override void OnAppearing()
