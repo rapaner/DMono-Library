@@ -35,6 +35,14 @@ public partial class StatisticsPage : BasePage
         SafeExecute(async () => await _viewModel.SearchChangedCommand.ExecuteAsync(null));
     }
 
+    private void OnStatsItemTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is not BindableObject { BindingContext: StatisticsItem item } || item.BookId == 0)
+            return;
+
+        SafeExecute(async () => await _viewModel.SelectBookItemCommand.ExecuteAsync(item));
+    }
+
     private void OnBookRankingSelected(object? sender, SelectionChangedEventArgs e)
     {
         SafeExecute(async () =>

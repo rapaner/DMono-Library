@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Library.Services
 {
-    public class StatisticsService : IStatisticsService
+    public partial class StatisticsService : IStatisticsService
     {
         private readonly LibraryDbContext _context;
         private readonly IDateFilterService _dateFilter;
@@ -182,6 +182,7 @@ namespace Library.Services
             var books = await ReadingSessionHelper.WithReadingData(_context.Books)
                 .Include(b => b.Authors)
                 .Include(b => b.PagesReadHistory)
+                .Include(b => b.ReadingSchedule)
                 .AsSplitQuery()
                 .AsNoTracking()
                 .ToListAsync();

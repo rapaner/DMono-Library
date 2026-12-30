@@ -10,194 +10,471 @@
              Title="Статистика"
              BackgroundColor="{DynamicResource PageBackgroundColor}">
 
-    <ScrollView>
-        <StackLayout Padding="20" Spacing="20">
-            
-            <!-- Фильтр по датам -->
-            <Border Style="{StaticResource CardStyle}">
-                <StackLayout Spacing="15">
-                    <Label Text="📅 Период" FontSize="18" FontAttributes="Bold" TextColor="{DynamicResource PrimaryTextColor}" />
-                    <Picker Title="Выберите период"
-                            SelectedIndex="{Binding SelectedDateFilterIndex}"
-                            SelectedIndexChanged="OnDateFilterChanged"
-                            TextColor="{DynamicResource PrimaryTextColor}"
-                            TitleColor="{DynamicResource SecondaryTextColor}">
-                        <Picker.Items>
-                            <x:String>За все время</x:String>
-                            <x:String>Последние 30 дней</x:String>
-                            <x:String>Последние 60 дней</x:String>
-                            <x:String>Последние 90 дней</x:String>
-                            <x:String>Последние 180 дней</x:String>
-                            <x:String>Последние 365 дней</x:String>
-                            <x:String>Произвольно</x:String>
-                        </Picker.Items>
-                    </Picker>
-                    <StackLayout IsVisible="{Binding IsCustomDateRangeVisible}" Spacing="10">
-                        <Label Text="От:" FontSize="14" TextColor="{DynamicResource PrimaryTextColor}" />
-                        <DatePicker Date="{Binding StartDate}"
-                                    DateSelected="OnCustomDateChanged"
-                                    TextColor="{DynamicResource PrimaryTextColor}" />
-                        <Label Text="До:" FontSize="14" TextColor="{DynamicResource PrimaryTextColor}" />
-                        <DatePicker Date="{Binding EndDate}"
-                                    DateSelected="OnCustomDateChanged"
-                                    TextColor="{DynamicResource PrimaryTextColor}" />
-                    </StackLayout>
-                </StackLayout>
+    <base:BasePage.Resources>
+        <!-- Универсальная строка списка статистики -->
+        <DataTemplate x:Key="StatsItemTemplate" x:DataType="models:StatisticsItem">
+            <Border Style="{StaticResource InnerCardStyle}" Margin="0,4">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnStatsItemTapped" CommandParameter="{Binding BookId}" />
+                </Border.GestureRecognizers>
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="3">
+                    <Label Grid.Column="0" Grid.Row="0" Text="{Binding Title}" FontSize="15" FontAttributes="Bold" TextColor="{DynamicResource PrimaryTextColor}" LineBreakMode="WordWrap" MaxLines="2" />
+                    <Label Grid.Column="1" Grid.Row="0" Grid.RowSpan="2" Text="{Binding Value}" FontSize="15" FontAttributes="Bold" TextColor="{DynamicResource PrimaryColor}" VerticalOptions="Center" HorizontalOptions="End" Margin="10,0,0,0" />
+                    <Label Grid.Column="0" Grid.Row="1" Text="{Binding Subtitle}" IsVisible="{Binding HasSubtitle}" FontSize="12" TextColor="{DynamicResource SecondaryTextColor}" LineBreakMode="WordWrap" MaxLines="2" />
+                    <ProgressBar Grid.Column="0" Grid.Row="2" Grid.ColumnSpan="2" Progress="{Binding Fraction}" IsVisible="{Binding HasFraction}" ProgressColor="{DynamicResource PrimaryColor}" />
+                    <Label Grid.Column="0" Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding Note}" IsVisible="{Binding HasNote}" FontSize="11" TextColor="{DynamicResource SecondaryTextColor}" LineBreakMode="WordWrap" />
+                </Grid>
             </Border>
-            
-            <!-- Поиск -->
-            <Border Style="{StaticResource CardStyle}">
-                <StackLayout Spacing="15">
-                    <Label Text="🔍 Поиск" FontSize="18" FontAttributes="Bold" TextColor="{DynamicResource PrimaryTextColor}" />
-                    <Entry Text="{Binding SearchText}"
-                           Placeholder="Поиск по названию или автору"
-                           TextChanged="OnSearchTextChanged"
-                           TextColor="{DynamicResource PrimaryTextColor}"
-                           PlaceholderColor="{DynamicResource SecondaryTextColor}" />
-                </StackLayout>
-            </Border>
-            
-            <!-- Общая статистика -->
-            <Border Style="{StaticResource CardStyle}">
-                <StackLayout>
-                    <Label Text="📊 Общая статистика" FontSize="20" FontAttributes="Bold" TextColor="{DynamicResource PrimaryTextColor}" />
-                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="15" RowSpacing="15" Margin="0,20,0,0">
-                        <Border Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Style="{StaticResource InnerCardStyle}" BackgroundColor="{DynamicResource PrimaryColor}">
-                            <StackLayout HorizontalOptions="Center">
-                                <Label Text="{Binding TotalBooks}" FontSize="24" FontAttributes="Bold" TextColor="{DynamicResource SecondaryTextColor}" HorizontalOptions="Center" />
-                                <Label Text="Всего книг" FontSize="12" TextColor="{DynamicResource SecondaryTextColor}" HorizontalOptions="Center" />
-                            </StackLayout>
-                        </Border>
-                        <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource InnerCardStyle}" BackgroundColor="{DynamicResource SecondaryColor}">
-                            <StackLayout HorizontalOptions="Center">
-                                <Label Text="{Binding ReadBooks}" FontSize="24" FontAttributes="Bold" TextColor="{DynamicResource PrimaryTextColor}" HorizontalOptions="Center" />
-                                <Label Text="Прочитано" FontSize="12" TextColor="{DynamicResource PrimaryTextColor}" HorizontalOptions="Center" />
-                            </StackLayout>
-                        </Border>
-                        <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource InnerCardStyle}" BackgroundColor="{DynamicResource TertiaryColor}">
-                            <StackLayout HorizontalOptions="Center">
-                                <Label Text="{Binding TotalPagesRead}" FontSize="24" FontAttributes="Bold" TextColor="{DynamicResource PrimaryTextColor}" HorizontalOptions="Center" />
-                                <Label Text="Всего страниц прочитано" FontSize="12" TextColor="{DynamicResource PrimaryTextColor}" HorizontalOptions="Center" HorizontalTextAlignment="Center" LineBreakMode="WordWrap" />
-                            </StackLayout>
-                        </Border>
-                        <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource InnerCardStyle}" BackgroundColor="{DynamicResource AccentColor}">
-                            <StackLayout HorizontalOptions="Center">
-                                <Label Text="{Binding CurrentBooks}" FontSize="24" FontAttributes="Bold" TextColor="{DynamicResource PrimaryTextColor}" HorizontalOptions="Center" />
-                                <Label Text="Читаю сейчас" FontSize="12" TextColor="{DynamicResource PrimaryTextColor}" HorizontalOptions="Center" />
-                            </StackLayout>
-                        </Border>
-                        <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource InnerCardStyle}" BackgroundColor="{DynamicResource MutedColor}">
-                            <StackLayout HorizontalOptions="Center">
-                                <Label Text="{Binding PlannedBooks}" FontSize="24" FontAttributes="Bold" TextColor="{DynamicResource PrimaryTextColor}" HorizontalOptions="Center" />
-                                <Label Text="В планах" FontSize="12" TextColor="{DynamicResource PrimaryTextColor}" HorizontalOptions="Center" />
-                            </StackLayout>
-                        </Border>
-                        <Border Grid.Row="3" Grid.Column="0" Style="{StaticResource InnerCardStyle}" BackgroundColor="{DynamicResource TertiaryColor}">
-                            <StackLayout HorizontalOptions="Center">
-                                <Label Text="{Binding RereadBooks}" FontSize="24" FontAttributes="Bold" TextColor="{DynamicResource PrimaryTextColor}" HorizontalOptions="Center" />
-                                <Label Text="Перечитано книг" FontSize="12" TextColor="{DynamicResource PrimaryTextColor}" HorizontalOptions="Center" />
-                            </StackLayout>
-                        </Border>
-                        <Border Grid.Row="3" Grid.Column="1" Style="{StaticResource InnerCardStyle}" BackgroundColor="{DynamicResource PrimaryColor}">
-                            <StackLayout HorizontalOptions="Center">
-                                <Label Text="{Binding TotalReadings}" FontSize="24" FontAttributes="Bold" TextColor="{DynamicResource SecondaryTextColor}" HorizontalOptions="Center" />
-                                <Label Text="Прочтений всего" FontSize="12" TextColor="{DynamicResource SecondaryTextColor}" HorizontalOptions="Center" />
-                            </StackLayout>
-                        </Border>
-                        <Border Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" Style="{StaticResource InnerCardStyle}" BackgroundColor="{DynamicResource SecondaryColor}">
-                            <StackLayout HorizontalOptions="Center">
-                                <Label Text="{Binding WontReadBooks}" FontSize="24" FontAttributes="Bold" TextColor="{DynamicResource PrimaryTextColor}" HorizontalOptions="Center" />
-                                <Label Text="Не буду читать" FontSize="12" TextColor="{DynamicResource PrimaryTextColor}" HorizontalOptions="Center" />
-                            </StackLayout>
-                        </Border>
-                    </Grid>
-                </StackLayout>
-            </Border>
+        </DataTemplate>
 
-            <!-- График -->
-            <Border Style="{StaticResource CardStyle}">
-                <StackLayout>
-                    <Label Text="📈 График чтения" FontSize="18" FontAttributes="Bold" TextColor="{DynamicResource PrimaryTextColor}" />
-                    <Label Text="{Binding ChartDescription}" FontSize="12" TextColor="{DynamicResource SecondaryTextColor}" Margin="0,5,0,5" />
-                    <Label Text="{Binding AverageDailyText}" FontSize="12" TextColor="{DynamicResource SecondaryTextColor}" Margin="0,0,0,10" />
-                    <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Always" Margin="0,10,0,0">
-                        <ContentView>
-                            <ContentView.GestureRecognizers>
-                                <TapGestureRecognizer Command="{Binding ToggleChartModeCommand}" />
-                            </ContentView.GestureRecognizers>
-                            <GraphicsView x:Name="ReadingChartView"
-                                          HeightRequest="250"
-                                          WidthRequest="{Binding ChartWidth}"
-                                          Drawable="{Binding ChartDrawable}"
-                                          BackgroundColor="Transparent"
-                                          InputTransparent="True" />
-                        </ContentView>
-                    </ScrollView>
-                    <Label Text="Нажмите на график для переключения между режимами отображения по дням и по месяцам" 
-                           FontSize="12" TextColor="{DynamicResource SecondaryTextColor}" Margin="0,5,0,0" />
-                </StackLayout>
-            </Border>
+        <!-- Карточка показателя -->
+        <Style x:Key="KpiValueStyle" TargetType="Label">
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="HorizontalOptions" Value="Center" />
+            <Setter Property="HorizontalTextAlignment" Value="Center" />
+            <Setter Property="TextColor" Value="{DynamicResource PrimaryTextColor}" />
+        </Style>
+        <Style x:Key="KpiCaptionStyle" TargetType="Label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="HorizontalOptions" Value="Center" />
+            <Setter Property="HorizontalTextAlignment" Value="Center" />
+            <Setter Property="LineBreakMode" Value="WordWrap" />
+            <Setter Property="TextColor" Value="{DynamicResource PrimaryTextColor}" />
+        </Style>
+        <Style x:Key="SectionTitleStyle" TargetType="Label">
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="TextColor" Value="{DynamicResource PrimaryTextColor}" />
+        </Style>
+        <Style x:Key="SectionHintStyle" TargetType="Label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextColor" Value="{DynamicResource SecondaryTextColor}" />
+            <Setter Property="Margin" Value="0,4,0,8" />
+        </Style>
+    </base:BasePage.Resources>
 
-            <!-- Рейтинг книг -->
-            <Border Style="{StaticResource CardStyle}">
-                <StackLayout>
-                    <Label Text="📚 Рейтинг книг" FontSize="18" FontAttributes="Bold" TextColor="{DynamicResource PrimaryTextColor}" />
-                    <Label Text="По среднему количеству страниц в день" FontSize="12" TextColor="{DynamicResource SecondaryTextColor}" Margin="0,5,0,10" />
-                    <CollectionView ItemsSource="{Binding BookRankings}" 
-                                     Margin="0,5,0,0"
-                                     SelectionMode="Single"
-                                     SelectionChanged="OnBookRankingSelected">
-                        <CollectionView.ItemTemplate>
-                            <DataTemplate x:DataType="models:BookRanking">
-                                <Border Style="{StaticResource InnerCardStyle}" Margin="0,5">
-                                    <Grid>
-                                        <Label Text="{Binding Rank}"
-                                               FontSize="72"
-                                               FontAttributes="Bold"
-                                               TextColor="{DynamicResource PrimaryTextColor}"
-                                               Opacity="0.12"
-                                               HorizontalOptions="Fill"
-                                               VerticalOptions="Fill"
-                                               HorizontalTextAlignment="End"
-                                               VerticalTextAlignment="End"
-                                               Margin="0,0,8,0"
-                                               InputTransparent="True" />
-                                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
-                                            <Label Grid.Column="0" Grid.Row="0" Text="{Binding TitleWithReadingLabel}" FontSize="16" FontAttributes="Bold" TextColor="{DynamicResource PrimaryTextColor}" LineBreakMode="WordWrap" MaxLines="2" />
-                                            <Label Grid.Column="0" Grid.Row="1" Text="{Binding AuthorsText}" FontSize="13" TextColor="{DynamicResource SecondaryTextColor}" LineBreakMode="WordWrap" MaxLines="2" Margin="0,5,0,0" />
-                                            <StackLayout Grid.Column="1" Grid.Row="0" Grid.RowSpan="2" VerticalOptions="Center" HorizontalOptions="End" Spacing="2">
-                                                <Label Text="{Binding AveragePagesPerDay, StringFormat='{0:F2}'}" FontSize="20" FontAttributes="Bold" TextColor="{DynamicResource PrimaryColor}" HorizontalOptions="End" />
-                                                <Label Text="стр/день" FontSize="12" TextColor="{DynamicResource SecondaryTextColor}" HorizontalOptions="End" />
-                                            </StackLayout>
-                                            <Label Grid.Column="0" Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding TotalPagesRead, StringFormat='Всего прочитано: {0} страниц'}" FontSize="11" TextColor="{DynamicResource SecondaryTextColor}" Margin="0,8,0,0" />
-                                            <Label Grid.Column="0" Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding UniqueDaysCount, StringFormat='Читалось: {0} дней'}" FontSize="11" TextColor="{DynamicResource SecondaryTextColor}" Margin="0,2,0,0" />
-                                        </Grid>
-                                    </Grid>
+    <Grid RowDefinitions="Auto,Auto,*">
+
+        <!-- Панель вкладок -->
+        <ScrollView Grid.Row="0" Orientation="Horizontal" HorizontalScrollBarVisibility="Never" Padding="12,10,12,0">
+            <HorizontalStackLayout Spacing="8">
+                <Button Text="Обзор" Command="{Binding SelectTabCommand}" CommandParameter="0"
+                        BackgroundColor="{DynamicResource SecondaryColor}" TextColor="{DynamicResource PrimaryTextColor}" CornerRadius="18" HeightRequest="36" Padding="16,0">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button" Binding="{Binding IsOverviewTab}" Value="True">
+                            <Setter Property="BackgroundColor" Value="{DynamicResource PrimaryColor}" />
+                            <Setter Property="TextColor" Value="{DynamicResource SecondaryTextColor}" />
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+                <Button Text="Активность" Command="{Binding SelectTabCommand}" CommandParameter="1"
+                        BackgroundColor="{DynamicResource SecondaryColor}" TextColor="{DynamicResource PrimaryTextColor}" CornerRadius="18" HeightRequest="36" Padding="16,0">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button" Binding="{Binding IsActivityTab}" Value="True">
+                            <Setter Property="BackgroundColor" Value="{DynamicResource PrimaryColor}" />
+                            <Setter Property="TextColor" Value="{DynamicResource SecondaryTextColor}" />
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+                <Button Text="Книги" Command="{Binding SelectTabCommand}" CommandParameter="2"
+                        BackgroundColor="{DynamicResource SecondaryColor}" TextColor="{DynamicResource PrimaryTextColor}" CornerRadius="18" HeightRequest="36" Padding="16,0">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button" Binding="{Binding IsBooksTab}" Value="True">
+                            <Setter Property="BackgroundColor" Value="{DynamicResource PrimaryColor}" />
+                            <Setter Property="TextColor" Value="{DynamicResource SecondaryTextColor}" />
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+                <Button Text="Авторы и серии" Command="{Binding SelectTabCommand}" CommandParameter="3"
+                        BackgroundColor="{DynamicResource SecondaryColor}" TextColor="{DynamicResource PrimaryTextColor}" CornerRadius="18" HeightRequest="36" Padding="16,0">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button" Binding="{Binding IsAuthorsTab}" Value="True">
+                            <Setter Property="BackgroundColor" Value="{DynamicResource PrimaryColor}" />
+                            <Setter Property="TextColor" Value="{DynamicResource SecondaryTextColor}" />
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+                <Button Text="Библиотека" Command="{Binding SelectTabCommand}" CommandParameter="4"
+                        BackgroundColor="{DynamicResource SecondaryColor}" TextColor="{DynamicResource PrimaryTextColor}" CornerRadius="18" HeightRequest="36" Padding="16,0">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button" Binding="{Binding IsLibraryTab}" Value="True">
+                            <Setter Property="BackgroundColor" Value="{DynamicResource PrimaryColor}" />
+                            <Setter Property="TextColor" Value="{DynamicResource SecondaryTextColor}" />
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+            </HorizontalStackLayout>
+        </ScrollView>
+
+        <!-- Фильтры (период и поиск) -->
+        <VerticalStackLayout Grid.Row="1" Padding="12,8,12,0" Spacing="4">
+            <VerticalStackLayout IsVisible="{Binding IsFilterVisible}" Spacing="4">
+                <Picker Title="Выберите период"
+                        SelectedIndex="{Binding SelectedDateFilterIndex}"
+                        SelectedIndexChanged="OnDateFilterChanged"
+                        TextColor="{DynamicResource PrimaryTextColor}"
+                        TitleColor="{DynamicResource SecondaryTextColor}">
+                    <Picker.Items>
+                        <x:String>За все время</x:String>
+                        <x:String>Последние 30 дней</x:String>
+                        <x:String>Последние 60 дней</x:String>
+                        <x:String>Последние 90 дней</x:String>
+                        <x:String>Последние 180 дней</x:String>
+                        <x:String>Последние 365 дней</x:String>
+                        <x:String>Произвольно</x:String>
+                    </Picker.Items>
+                </Picker>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="10" IsVisible="{Binding IsCustomDateRangeVisible}">
+                    <DatePicker Grid.Column="0" Date="{Binding StartDate}"
+                                DateSelected="OnCustomDateChanged"
+                                TextColor="{DynamicResource PrimaryTextColor}" />
+                    <DatePicker Grid.Column="1" Date="{Binding EndDate}"
+                                DateSelected="OnCustomDateChanged"
+                                TextColor="{DynamicResource PrimaryTextColor}" />
+                </Grid>
+            </VerticalStackLayout>
+            <Entry IsVisible="{Binding IsSearchVisible}"
+                   Text="{Binding SearchText}"
+                   Placeholder="Поиск по названию или автору"
+                   TextChanged="OnSearchTextChanged"
+                   TextColor="{DynamicResource PrimaryTextColor}"
+                   PlaceholderColor="{DynamicResource SecondaryTextColor}" />
+        </VerticalStackLayout>
+
+        <!-- Содержимое вкладок -->
+        <ScrollView Grid.Row="2">
+            <Grid Padding="20,10,20,20">
+
+                <!-- ===================== ОБЗОР ===================== -->
+                <VerticalStackLayout IsVisible="{Binding IsOverviewTab}" Spacing="20">
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout>
+                            <Label Text="📊 Общая статистика" FontSize="20" FontAttributes="Bold" TextColor="{DynamicResource PrimaryTextColor}" />
+                            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="15" RowSpacing="15" Margin="0,20,0,0">
+                                <Border Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Style="{StaticResource InnerCardStyle}" BackgroundColor="{DynamicResource PrimaryColor}">
+                                    <StackLayout HorizontalOptions="Center">
+                                        <Label Text="{Binding TotalBooks}" FontSize="24" FontAttributes="Bold" TextColor="{DynamicResource SecondaryTextColor}" HorizontalOptions="Center" />
+                                        <Label Text="Всего книг" FontSize="12" TextColor="{DynamicResource SecondaryTextColor}" HorizontalOptions="Center" />
+                                    </StackLayout>
                                 </Border>
-                            </DataTemplate>
-                        </CollectionView.ItemTemplate>
-                    </CollectionView>
-                </StackLayout>
-            </Border>
+                                <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource InnerCardStyle}" BackgroundColor="{DynamicResource SecondaryColor}">
+                                    <StackLayout HorizontalOptions="Center">
+                                        <Label Text="{Binding ReadBooks}" FontSize="24" FontAttributes="Bold" TextColor="{DynamicResource PrimaryTextColor}" HorizontalOptions="Center" />
+                                        <Label Text="Прочитано" FontSize="12" TextColor="{DynamicResource PrimaryTextColor}" HorizontalOptions="Center" />
+                                    </StackLayout>
+                                </Border>
+                                <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource InnerCardStyle}" BackgroundColor="{DynamicResource TertiaryColor}">
+                                    <StackLayout HorizontalOptions="Center">
+                                        <Label Text="{Binding TotalPagesRead}" FontSize="24" FontAttributes="Bold" TextColor="{DynamicResource PrimaryTextColor}" HorizontalOptions="Center" />
+                                        <Label Text="Всего страниц прочитано" FontSize="12" TextColor="{DynamicResource PrimaryTextColor}" HorizontalOptions="Center" HorizontalTextAlignment="Center" LineBreakMode="WordWrap" />
+                                    </StackLayout>
+                                </Border>
+                                <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource InnerCardStyle}" BackgroundColor="{DynamicResource AccentColor}">
+                                    <StackLayout HorizontalOptions="Center">
+                                        <Label Text="{Binding CurrentBooks}" FontSize="24" FontAttributes="Bold" TextColor="{DynamicResource PrimaryTextColor}" HorizontalOptions="Center" />
+                                        <Label Text="Читаю сейчас" FontSize="12" TextColor="{DynamicResource PrimaryTextColor}" HorizontalOptions="Center" />
+                                    </StackLayout>
+                                </Border>
+                                <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource InnerCardStyle}" BackgroundColor="{DynamicResource MutedColor}">
+                                    <StackLayout HorizontalOptions="Center">
+                                        <Label Text="{Binding PlannedBooks}" FontSize="24" FontAttributes="Bold" TextColor="{DynamicResource PrimaryTextColor}" HorizontalOptions="Center" />
+                                        <Label Text="В планах" FontSize="12" TextColor="{DynamicResource PrimaryTextColor}" HorizontalOptions="Center" />
+                                    </StackLayout>
+                                </Border>
+                                <Border Grid.Row="3" Grid.Column="0" Style="{StaticResource InnerCardStyle}" BackgroundColor="{DynamicResource TertiaryColor}">
+                                    <StackLayout HorizontalOptions="Center">
+                                        <Label Text="{Binding RereadBooks}" FontSize="24" FontAttributes="Bold" TextColor="{DynamicResource PrimaryTextColor}" HorizontalOptions="Center" />
+                                        <Label Text="Перечитано книг" FontSize="12" TextColor="{DynamicResource PrimaryTextColor}" HorizontalOptions="Center" />
+                                    </StackLayout>
+                                </Border>
+                                <Border Grid.Row="3" Grid.Column="1" Style="{StaticResource InnerCardStyle}" BackgroundColor="{DynamicResource PrimaryColor}">
+                                    <StackLayout HorizontalOptions="Center">
+                                        <Label Text="{Binding TotalReadings}" FontSize="24" FontAttributes="Bold" TextColor="{DynamicResource SecondaryTextColor}" HorizontalOptions="Center" />
+                                        <Label Text="Прочтений всего" FontSize="12" TextColor="{DynamicResource SecondaryTextColor}" HorizontalOptions="Center" />
+                                    </StackLayout>
+                                </Border>
+                                <Border Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" Style="{StaticResource InnerCardStyle}" BackgroundColor="{DynamicResource SecondaryColor}">
+                                    <StackLayout HorizontalOptions="Center">
+                                        <Label Text="{Binding WontReadBooks}" FontSize="24" FontAttributes="Bold" TextColor="{DynamicResource PrimaryTextColor}" HorizontalOptions="Center" />
+                                        <Label Text="Не буду читать" FontSize="12" TextColor="{DynamicResource PrimaryTextColor}" HorizontalOptions="Center" />
+                                    </StackLayout>
+                                </Border>
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
 
-            <!-- Топ авторов -->
-            <Border Style="{StaticResource CardStyle}">
-                <StackLayout>
-                    <Label Text="👨‍💼 Любимые авторы" FontSize="18" FontAttributes="Bold" TextColor="{DynamicResource PrimaryTextColor}" />
-                    <CollectionView ItemsSource="{Binding PopularAuthors}" Margin="0,15,0,0">
-                        <CollectionView.ItemTemplate>
-                            <DataTemplate x:DataType="models:AuthorStatistic">
-                                <Grid ColumnDefinitions="*,Auto" Padding="10">
-                                    <Label Grid.Column="0" Text="{Binding Author}" FontSize="14" TextColor="{DynamicResource PrimaryTextColor}" />
-                                    <Label Grid.Column="1" Text="{Binding Count, StringFormat='{0} книг'}" FontSize="14" TextColor="{DynamicResource SecondaryTextColor}" />
-                                </Grid>
-                            </DataTemplate>
-                        </CollectionView.ItemTemplate>
-                    </CollectionView>
-                </StackLayout>
-            </Border>
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="🔥 Регулярность" Style="{StaticResource SectionTitleStyle}" />
+                            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="12">
+                                <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource InnerCardStyle}">
+                                    <VerticalStackLayout>
+                                        <Label Text="{Binding CurrentStreakText}" Style="{StaticResource KpiValueStyle}" />
+                                        <Label Text="Текущая серия" Style="{StaticResource KpiCaptionStyle}" />
+                                    </VerticalStackLayout>
+                                </Border>
+                                <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource InnerCardStyle}">
+                                    <VerticalStackLayout>
+                                        <Label Text="{Binding BestStreakText}" Style="{StaticResource KpiValueStyle}" />
+                                        <Label Text="Лучшая серия" Style="{StaticResource KpiCaptionStyle}" />
+                                    </VerticalStackLayout>
+                                </Border>
+                                <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource InnerCardStyle}">
+                                    <VerticalStackLayout>
+                                        <Label Text="{Binding ActiveDaysText}" Style="{StaticResource KpiValueStyle}" FontSize="16" />
+                                        <Label Text="Дней с чтением" Style="{StaticResource KpiCaptionStyle}" />
+                                    </VerticalStackLayout>
+                                </Border>
+                                <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource InnerCardStyle}">
+                                    <VerticalStackLayout>
+                                        <Label Text="{Binding AveragePerDayText}" Style="{StaticResource KpiValueStyle}" FontSize="16" />
+                                        <Label Text="В среднем в день" Style="{StaticResource KpiCaptionStyle}" />
+                                    </VerticalStackLayout>
+                                </Border>
+                            </Grid>
+                            <Label Text="Серии считаются за все время." Style="{StaticResource SectionHintStyle}" Margin="0" />
+                            <Label Text="{Binding OverviewBestDayText, StringFormat='Лучший день: {0}'}" FontSize="14" TextColor="{DynamicResource PrimaryTextColor}" />
+                            <Label Text="{Binding PeriodComparisonText}" FontSize="14" TextColor="{DynamicResource PrimaryTextColor}" LineBreakMode="WordWrap" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
 
-        </StackLayout>
-    </ScrollView>
+                <!-- ===================== АКТИВНОСТЬ ===================== -->
+                <VerticalStackLayout IsVisible="{Binding IsActivityTab}" Spacing="20">
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout>
+                            <Label Text="📈 График чтения" Style="{StaticResource SectionTitleStyle}" />
+                            <Label Text="{Binding ChartDescription}" FontSize="12" TextColor="{DynamicResource SecondaryTextColor}" Margin="0,5,0,5" />
+                            <Label Text="{Binding AverageDailyText}" FontSize="12" TextColor="{DynamicResource SecondaryTextColor}" Margin="0,0,0,10" />
+                            <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Always" Margin="0,10,0,0">
+                                <ContentView>
+                                    <ContentView.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding ToggleChartModeCommand}" />
+                                    </ContentView.GestureRecognizers>
+                                    <GraphicsView x:Name="ReadingChartView"
+                                                  HeightRequest="250"
+                                                  WidthRequest="{Binding ChartWidth}"
+                                                  Drawable="{Binding ChartDrawable}"
+                                                  BackgroundColor="Transparent"
+                                                  InputTransparent="True" />
+                                </ContentView>
+                            </ScrollView>
+                            <Label Text="Нажмите на график для переключения между режимами отображения по дням и по месяцам"
+                                   FontSize="12" TextColor="{DynamicResource SecondaryTextColor}" Margin="0,5,0,0" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout>
+                            <Label Text="🗓 Календарь активности" Style="{StaticResource SectionTitleStyle}" />
+                            <Label Text="Последние 12 месяцев. Чем темнее ячейка, тем больше страниц." Style="{StaticResource SectionHintStyle}" />
+                            <ScrollView x:Name="HeatmapScroll" Orientation="Horizontal" HorizontalScrollBarVisibility="Always">
+                                <GraphicsView x:Name="HeatmapView"
+                                              HeightRequest="150"
+                                              WidthRequest="940"
+                                              Drawable="{Binding HeatmapDrawable}"
+                                              BackgroundColor="Transparent"
+                                              InputTransparent="True" />
+                            </ScrollView>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout>
+                            <Label Text="📅 По дням недели" Style="{StaticResource SectionTitleStyle}" />
+                            <Label Text="Среднее количество страниц в день за период" Style="{StaticResource SectionHintStyle}" />
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Weekdays}"
+                                                 BindableLayout.ItemTemplate="{StaticResource StatsItemTemplate}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="🏆 Рекорды за период" Style="{StaticResource SectionTitleStyle}" />
+                            <Label Text="{Binding BestDayText, StringFormat='Лучший день: {0}'}" FontSize="14" TextColor="{DynamicResource PrimaryTextColor}" />
+                            <Label Text="{Binding BestWeekText, StringFormat='Лучшая неделя: {0}'}" FontSize="14" TextColor="{DynamicResource PrimaryTextColor}" />
+                            <Label Text="{Binding BestMonthText, StringFormat='Лучший месяц: {0}'}" FontSize="14" TextColor="{DynamicResource PrimaryTextColor}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+
+                <!-- ===================== КНИГИ ===================== -->
+                <VerticalStackLayout IsVisible="{Binding IsBooksTab}" Spacing="20">
+                    <Border Style="{StaticResource CardStyle}" IsVisible="{Binding HasCurrentlyReading}">
+                        <VerticalStackLayout>
+                            <Label Text="📖 Читаю сейчас" Style="{StaticResource SectionTitleStyle}" />
+                            <Label Text="Прогноз окончания по среднему темпу с начала чтения" Style="{StaticResource SectionHintStyle}" />
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding CurrentlyReading}"
+                                                 BindableLayout.ItemTemplate="{StaticResource StatsItemTemplate}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="📚 Итоги по прочитанному" Style="{StaticResource SectionTitleStyle}" />
+                            <Label Text="{Binding AverageDaysText}" FontSize="14" TextColor="{DynamicResource PrimaryTextColor}" />
+                            <Label Text="{Binding AverageSizeText}" FontSize="14" TextColor="{DynamicResource PrimaryTextColor}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout>
+                            <Label Text="⚡ Самые быстрые прочтения" Style="{StaticResource SectionTitleStyle}" />
+                            <VerticalStackLayout Margin="0,8,0,0" BindableLayout.ItemsSource="{Binding FastestReadings}"
+                                                 BindableLayout.ItemTemplate="{StaticResource StatsItemTemplate}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout>
+                            <Label Text="🐢 Самые долгие прочтения" Style="{StaticResource SectionTitleStyle}" />
+                            <VerticalStackLayout Margin="0,8,0,0" BindableLayout.ItemsSource="{Binding SlowestReadings}"
+                                                 BindableLayout.ItemTemplate="{StaticResource StatsItemTemplate}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout>
+                            <Label Text="🧱 Самые толстые книги" Style="{StaticResource SectionTitleStyle}" />
+                            <VerticalStackLayout Margin="0,8,0,0" BindableLayout.ItemsSource="{Binding ThickestBooks}"
+                                                 BindableLayout.ItemTemplate="{StaticResource StatsItemTemplate}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout>
+                            <Label Text="📄 Самые тонкие книги" Style="{StaticResource SectionTitleStyle}" />
+                            <VerticalStackLayout Margin="0,8,0,0" BindableLayout.ItemsSource="{Binding ThinnestBooks}"
+                                                 BindableLayout.ItemTemplate="{StaticResource StatsItemTemplate}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout>
+                            <Label Text="🔁 Чаще всего перечитывали" Style="{StaticResource SectionTitleStyle}" />
+                            <VerticalStackLayout Margin="0,8,0,0" BindableLayout.ItemsSource="{Binding Rereads}"
+                                                 BindableLayout.ItemTemplate="{StaticResource StatsItemTemplate}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout>
+                            <Label Text="🏅 Рейтинг книг" Style="{StaticResource SectionTitleStyle}" />
+                            <Label Text="По среднему количеству страниц в день" Style="{StaticResource SectionHintStyle}" />
+                            <CollectionView ItemsSource="{Binding BookRankings}"
+                                            Margin="0,5,0,0"
+                                            SelectionMode="Single"
+                                            SelectionChanged="OnBookRankingSelected">
+                                <CollectionView.ItemTemplate>
+                                    <DataTemplate x:DataType="models:BookRanking">
+                                        <Border Style="{StaticResource InnerCardStyle}" Margin="0,5">
+                                            <Grid>
+                                                <Label Text="{Binding Rank}"
+                                                       FontSize="72"
+                                                       FontAttributes="Bold"
+                                                       TextColor="{DynamicResource PrimaryTextColor}"
+                                                       Opacity="0.12"
+                                                       HorizontalOptions="Fill"
+                                                       VerticalOptions="Fill"
+                                                       HorizontalTextAlignment="End"
+                                                       VerticalTextAlignment="End"
+                                                       Margin="0,0,8,0"
+                                                       InputTransparent="True" />
+                                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
+                                                    <Label Grid.Column="0" Grid.Row="0" Text="{Binding TitleWithReadingLabel}" FontSize="16" FontAttributes="Bold" TextColor="{DynamicResource PrimaryTextColor}" LineBreakMode="WordWrap" MaxLines="2" />
+                                                    <Label Grid.Column="0" Grid.Row="1" Text="{Binding AuthorsText}" FontSize="13" TextColor="{DynamicResource SecondaryTextColor}" LineBreakMode="WordWrap" MaxLines="2" Margin="0,5,0,0" />
+                                                    <StackLayout Grid.Column="1" Grid.Row="0" Grid.RowSpan="2" VerticalOptions="Center" HorizontalOptions="End" Spacing="2">
+                                                        <Label Text="{Binding AveragePagesPerDay, StringFormat='{0:F2}'}" FontSize="20" FontAttributes="Bold" TextColor="{DynamicResource PrimaryColor}" HorizontalOptions="End" />
+                                                        <Label Text="стр/день" FontSize="12" TextColor="{DynamicResource SecondaryTextColor}" HorizontalOptions="End" />
+                                                    </StackLayout>
+                                                    <Label Grid.Column="0" Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding TotalPagesRead, StringFormat='Всего прочитано: {0} страниц'}" FontSize="11" TextColor="{DynamicResource SecondaryTextColor}" Margin="0,8,0,0" />
+                                                    <Label Grid.Column="0" Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding UniqueDaysCount, StringFormat='Читалось: {0} дней'}" FontSize="11" TextColor="{DynamicResource SecondaryTextColor}" Margin="0,2,0,0" />
+                                                </Grid>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </CollectionView.ItemTemplate>
+                            </CollectionView>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+
+                <!-- ===================== АВТОРЫ И СЕРИИ ===================== -->
+                <VerticalStackLayout IsVisible="{Binding IsAuthorsTab}" Spacing="20">
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout>
+                            <Label Text="👨‍💼 Любимые авторы по книгам" Style="{StaticResource SectionTitleStyle}" />
+                            <VerticalStackLayout Margin="0,8,0,0" BindableLayout.ItemsSource="{Binding AuthorsByBooks}"
+                                                 BindableLayout.ItemTemplate="{StaticResource StatsItemTemplate}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout>
+                            <Label Text="📖 Любимые авторы по страницам" Style="{StaticResource SectionTitleStyle}" />
+                            <VerticalStackLayout Margin="0,8,0,0" BindableLayout.ItemsSource="{Binding AuthorsByPages}"
+                                                 BindableLayout.ItemTemplate="{StaticResource StatsItemTemplate}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout>
+                            <Label Text="🔗 Серии" Style="{StaticResource SectionTitleStyle}" />
+                            <Label Text="Все серии библиотеки. Незавершённые показаны первыми." Style="{StaticResource SectionHintStyle}" />
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Series}"
+                                                 BindableLayout.ItemTemplate="{StaticResource StatsItemTemplate}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+
+                <!-- ===================== БИБЛИОТЕКА ===================== -->
+                <VerticalStackLayout IsVisible="{Binding IsLibraryTab}" Spacing="20">
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout>
+                            <Label Text="🗓 Итоги по годам" Style="{StaticResource SectionTitleStyle}" />
+                            <Label Text="Прочтений, завершённых в году (перечитывания считаются), и страниц, прочитанных в этом году" Style="{StaticResource SectionHintStyle}" />
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding YearlyStats}"
+                                                 BindableLayout.ItemTemplate="{StaticResource StatsItemTemplate}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout>
+                            <Label Text="📊 Книги по статусам" Style="{StaticResource SectionTitleStyle}" />
+                            <VerticalStackLayout Margin="0,8,0,0" BindableLayout.ItemsSource="{Binding Statuses}"
+                                                 BindableLayout.ItemTemplate="{StaticResource StatsItemTemplate}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout>
+                            <Label Text="🗄 Книги по полкам" Style="{StaticResource SectionTitleStyle}" />
+                            <VerticalStackLayout Margin="0,8,0,0" BindableLayout.ItemsSource="{Binding Shelves}"
+                                                 BindableLayout.ItemTemplate="{StaticResource StatsItemTemplate}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="📥 Очередь чтения" Style="{StaticResource SectionTitleStyle}" />
+                            <Label Text="{Binding BacklogText}" FontSize="14" TextColor="{DynamicResource PrimaryTextColor}" LineBreakMode="WordWrap" />
+                            <Label Text="{Binding AddedVsFinishedText}" FontSize="14" TextColor="{DynamicResource PrimaryTextColor}" LineBreakMode="WordWrap" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout>
+                            <Label Text="📆 Пополнение библиотеки" Style="{StaticResource SectionTitleStyle}" />
+                            <Label Text="Добавлено книг по месяцам, последние 12 месяцев" Style="{StaticResource SectionHintStyle}" />
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding AddedByMonth}"
+                                                 BindableLayout.ItemTemplate="{StaticResource StatsItemTemplate}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+
+            </Grid>
+        </ScrollView>
+    </Grid>
 
 </base:BasePage>
