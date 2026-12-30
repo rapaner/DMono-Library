@@ -268,14 +268,17 @@
                     <Border Style="{StaticResource CardStyle}">
                         <VerticalStackLayout>
                             <Label Text="🗓 Календарь активности" Style="{StaticResource SectionTitleStyle}" />
-                            <Label Text="Последние 12 месяцев. Чем темнее ячейка, тем больше страниц." Style="{StaticResource SectionHintStyle}" />
+                            <Label Text="Последние 12 месяцев. Нажмите на ячейку, чтобы увидеть дату и количество страниц." Style="{StaticResource SectionHintStyle}" />
                             <ScrollView x:Name="HeatmapScroll" Orientation="Horizontal" HorizontalScrollBarVisibility="Always">
                                 <GraphicsView x:Name="HeatmapView"
                                               HeightRequest="150"
                                               WidthRequest="940"
                                               Drawable="{Binding HeatmapDrawable}"
-                                              BackgroundColor="Transparent"
-                                              InputTransparent="True" />
+                                              BackgroundColor="Transparent">
+                                    <GraphicsView.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnHeatmapTapped" />
+                                    </GraphicsView.GestureRecognizers>
+                                </GraphicsView>
                             </ScrollView>
                         </VerticalStackLayout>
                     </Border>

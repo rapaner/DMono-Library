@@ -21,6 +21,7 @@ public partial class StatisticsViewModel : ObservableObject
     private readonly IStatisticsService _statisticsService;
     private readonly IDateFilterService _dateFilterService;
     private readonly INavigationService _navigation;
+    private readonly IDialogService _dialogService;
 
     private readonly HashSet<int> _loadedTabs = new();
 
@@ -220,11 +221,12 @@ public partial class StatisticsViewModel : ObservableObject
 
     private List<Models.DailyReadingData> _dailyData = new();
 
-    public StatisticsViewModel(IStatisticsService statisticsService, IDateFilterService dateFilterService, INavigationService navigation)
+    public StatisticsViewModel(IStatisticsService statisticsService, IDateFilterService dateFilterService, INavigationService navigation, IDialogService dialogService)
     {
         _statisticsService = statisticsService;
         _dateFilterService = dateFilterService;
         _navigation = navigation;
+        _dialogService = dialogService;
         _chartDrawable = new ReadingChartDrawable();
     }
 
@@ -289,6 +291,20 @@ public partial class StatisticsViewModel : ObservableObject
     {
         if (ranking == null) return;
         await _navigation.GoToAsync($"{nameof(BookDetailPage)}?bookId={ranking.BookId}");
+    }
+
+    /// <summary>
+    /// Показывает дату и количество страниц, прочитанных в выбранный день календаря активности
+    /// </summary>
+    [RelayCommand]
+    private async Task ShowHeatmapDayAsync(DateTime date)
+    {
+        HeatmapDrawable.Data.TryGetValue(date.Date, out var pages);
+        var title = date.ToString("d MMMM yyyy, dddd", new System.Globalization.CultureInfo("ru-RU"));
+        var message = pages > 0
+            ? $"Прочитано страниц: {pages}"
+            : "В этот день чтения не было";
+        await _dialogService.ShowAlertAsync(title, message, "OK");
     }
 
     [RelayCommand]
@@ -380,6 +396,7 @@ public partial class StatisticsViewModel : ObservableObject
         BestMonthText = data.BestMonth;
 
         HeatmapDrawable.Data = data.Heatmap;
+        HeatmapDrawable.IsDarkTheme = Application.Current?.RequestedTheme == AppTheme.Dark;
         HeatmapDrawable.PrimaryColor = Application.Current.GetThemeColor("PrimaryColor", Colors.Purple);
         HeatmapDrawable.TextColor = Application.Current.GetThemeColor("PrimaryTextColor", Colors.Black);
         HeatmapDrawable.EmptyColor = Application.Current.GetThemeColor("SecondaryTextColor", Colors.Gray);

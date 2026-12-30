@@ -35,6 +35,19 @@ public partial class StatisticsPage : BasePage
         SafeExecute(async () => await _viewModel.SearchChangedCommand.ExecuteAsync(null));
     }
 
+    private void OnHeatmapTapped(object? sender, TappedEventArgs e)
+    {
+        var position = e.GetPosition(HeatmapView);
+        if (position is null)
+            return;
+
+        var date = _viewModel.HeatmapDrawable.GetDateAt((float)position.Value.X, (float)position.Value.Y);
+        if (date is null)
+            return;
+
+        SafeExecute(async () => await _viewModel.ShowHeatmapDayCommand.ExecuteAsync(date.Value));
+    }
+
     private void OnStatsItemTapped(object? sender, TappedEventArgs e)
     {
         if (sender is not BindableObject { BindingContext: StatisticsItem item } || item.BookId == 0)

@@ -43,12 +43,38 @@ namespace Library.Controls
         /// </summary>
         public Color EmptyColor { get; set; } = Colors.LightGray;
 
+        /// <summary>
+        /// Тёмная ли тема: в тёмной теме чем светлее ячейка, тем больше прочитано, в светлой - чем темнее
+        /// </summary>
+        public bool IsDarkTheme { get; set; }
+
+        /// <summary>
+        /// Возвращает дату ячейки по координатам касания или null, если касание вне ячеек
+        /// </summary>
+        public DateTime? GetDateAt(float x, float y)
+        {
+            var step = CellSize + CellGap;
+            var column = (int)Math.Floor((x - LeftMargin) / step);
+            var row = (int)Math.Floor((y - TopMargin) / step);
+            if (x < LeftMargin || y < TopMargin || column < 0 || column >= Weeks || row < 0 || row > 6)
+                return null;
+
+            var date = GetFirstWeekStart().AddDays(column * 7 + row);
+            return date > DateTime.Today ? null : date;
+        }
+
+        private static DateTime GetFirstWeekStart()
+        {
+            var today = DateTime.Today;
+            var lastWeekStart = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
+            return lastWeekStart.AddDays(-7 * (Weeks - 1));
+        }
+
         /// <inheritdoc />
         public void Draw(ICanvas canvas, RectF dirtyRect)
         {
             var today = DateTime.Today;
-            var lastWeekStart = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
-            var firstWeekStart = lastWeekStart.AddDays(-7 * (Weeks - 1));
+            var firstWeekStart = GetFirstWeekStart();
             var max = Data.Count > 0 ? Data.Values.Max() : 0;
 
             canvas.FontColor = TextColor;
@@ -83,9 +109,17 @@ namespace Library.Controls
                     var y = TopMargin + row * (CellSize + CellGap);
                     Data.TryGetValue(date, out var pages);
 
-                    canvas.FillColor = pages > 0 && max > 0
-                        ? PrimaryColor.WithAlpha(0.25f + 0.75f * pages / max)
-                        : EmptyColor.WithAlpha(0.25f);
+                    if (pages > 0 && max > 0)
+                    {
+                        // Светлая тема: больше страниц - темнее. Тёмная тема: больше страниц - светлее.
+                        var level = (float)pages / max;
+                        var luminosity = IsDarkTheme ? 0.25f + 0.55f * level : 0.85f - 0.55f * level;
+                        canvas.FillColor = PrimaryColor.WithLuminosity(luminosity);
+                    }
+                    else
+                    {
+                        canvas.FillColor = EmptyColor.WithAlpha(0.25f);
+                    }
                     canvas.FillRoundedRectangle(x, y, CellSize, CellSize, 3);
                 }
             }
