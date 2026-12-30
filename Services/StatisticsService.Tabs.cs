@@ -33,16 +33,35 @@ namespace Library.Services
             var best = daily.Count > 0 ? daily.OrderByDescending(d => d.Value).First() : default;
             var pagesInPeriod = daily.Values.Sum();
 
-            var hasPrevious = startDate.HasValue;
             var previousPages = 0;
-            if (hasPrevious)
+            var previousLabel = "прошлому периоду";
+            if (startDate.HasValue)
             {
-                var prevEnd = first.AddDays(-1);
-                var prevStart = first.AddDays(-periodDays);
+                var s = startDate.Value.Date;
+                var isCalendarYear = endDate.HasValue
+                    && s == new DateTime(s.Year, 1, 1)
+                    && endDate.Value.Date == new DateTime(s.Year, 12, 31);
+
+                DateTime prevStart, prevEnd;
+                if (isCalendarYear)
+                {
+                    prevStart = new DateTime(s.Year - 1, 1, 1);
+                    prevEnd = new DateTime(s.Year - 1, 12, 31);
+                    previousLabel = "предыдущему году";
+                }
+                else
+                {
+                    prevEnd = first.AddDays(-1);
+                    prevStart = first.AddDays(-periodDays);
+                }
+
                 previousPages = allPages
                     .Where(p => p.Date.Date >= prevStart && p.Date.Date <= prevEnd)
                     .Sum(p => p.PagesRead);
             }
+
+            // Прошлого периода нет, если в нём не было чтения
+            var hasPrevious = previousPages > 0;
 
             return new OverviewKpiData(
                 currentStreak,
@@ -53,7 +72,19 @@ namespace Library.Services
                 daily.Count > 0 ? best.Key : null,
                 pagesInPeriod,
                 previousPages,
-                hasPrevious);
+                hasPrevious,
+                previousLabel);
+        }
+
+        /// <inheritdoc />
+        public async Task<ReadingPeriodsInfo> GetReadingPeriodsInfoAsync()
+        {
+            var years = await _context.PagesReadHistory
+                .Select(p => p.Date.Year)
+                .Distinct()
+                .ToListAsync();
+            var first = await _context.PagesReadHistory.MinAsync(p => (DateTime?)p.Date);
+            return new ReadingPeriodsInfo(years.OrderByDescending(y => y).ToList(), first);
         }
 
         /// <inheritdoc />
@@ -375,6 +406,8 @@ namespace Library.Services
         private static (DateTime First, DateTime Last) GetPeriodBounds(DateTime? startDate, DateTime? endDate, HashSet<DateTime> allDates)
         {
             var last = (endDate ?? DateTime.Today).Date;
+            if (last > DateTime.Today)
+                last = DateTime.Today;
             var first = startDate?.Date ?? (allDates.Count > 0 ? allDates.Min() : last);
             if (first > last)
                 first = last;

@@ -111,20 +111,11 @@
         <VerticalStackLayout Grid.Row="1" Padding="12,8,12,0" Spacing="4">
             <VerticalStackLayout IsVisible="{Binding IsFilterVisible}" Spacing="4">
                 <Picker Title="Выберите период"
+                        ItemsSource="{Binding PeriodOptions}"
                         SelectedIndex="{Binding SelectedDateFilterIndex}"
                         SelectedIndexChanged="OnDateFilterChanged"
                         TextColor="{DynamicResource PrimaryTextColor}"
-                        TitleColor="{DynamicResource SecondaryTextColor}">
-                    <Picker.Items>
-                        <x:String>За все время</x:String>
-                        <x:String>Последние 30 дней</x:String>
-                        <x:String>Последние 60 дней</x:String>
-                        <x:String>Последние 90 дней</x:String>
-                        <x:String>Последние 180 дней</x:String>
-                        <x:String>Последние 365 дней</x:String>
-                        <x:String>Произвольно</x:String>
-                    </Picker.Items>
-                </Picker>
+                        TitleColor="{DynamicResource SecondaryTextColor}" />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="10" IsVisible="{Binding IsCustomDateRangeVisible}">
                     <DatePicker Grid.Column="0" Date="{Binding StartDate}"
                                 DateSelected="OnCustomDateChanged"
@@ -235,7 +226,7 @@
                             </Grid>
                             <Label Text="Серии считаются за все время." Style="{StaticResource SectionHintStyle}" Margin="0" />
                             <Label Text="{Binding OverviewBestDayText, StringFormat='Лучший день: {0}'}" FontSize="14" TextColor="{DynamicResource PrimaryTextColor}" />
-                            <Label Text="{Binding PeriodComparisonText}" FontSize="14" TextColor="{DynamicResource PrimaryTextColor}" LineBreakMode="WordWrap" />
+                            <Label Text="{Binding PeriodComparisonText}" IsVisible="{Binding HasPeriodComparison}" FontSize="14" TextColor="{DynamicResource PrimaryTextColor}" LineBreakMode="WordWrap" />
                         </VerticalStackLayout>
                     </Border>
                 </VerticalStackLayout>

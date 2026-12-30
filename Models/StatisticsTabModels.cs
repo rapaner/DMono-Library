@@ -63,7 +63,13 @@ namespace Library.Models
         DateTime? BestDayDate,
         int PagesInPeriod,
         int PagesInPreviousPeriod,
-        bool HasPreviousPeriod);
+        bool HasPreviousPeriod,
+        string PreviousPeriodLabel);
+
+    /// <summary>
+    /// Сведения для выбора периодов: годы, в которые было чтение, и дата первого чтения
+    /// </summary>
+    public record ReadingPeriodsInfo(List<int> Years, DateTime? FirstReadingDate);
 
     /// <summary>
     /// Данные вкладки «Активность»

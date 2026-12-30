@@ -51,6 +51,33 @@ public partial class StatisticsViewModel : ObservableObject
 
     #region Фильтры
 
+    private static readonly string[] BasePeriodNames =
+    {
+        "За все время",
+        "Последние 30 дней",
+        "Последние 60 дней",
+        "Последние 90 дней",
+        "Последние 180 дней",
+        "Последние 365 дней"
+    };
+
+    private const string CustomPeriodName = "Произвольно";
+
+    private List<int> _years = new();
+    private DateTime? _firstReadingDate;
+    private bool _isUpdatingPeriods;
+
+    /// <summary>
+    /// Варианты периодов: базовые, затем годы с чтением, затем произвольный период
+    /// </summary>
+    [ObservableProperty]
+    private ObservableCollection<string> _periodOptions = new(BasePeriodNames.Append(CustomPeriodName));
+
+    /// <summary>
+    /// Индекс варианта «Произвольно» (зависит от количества годов в списке)
+    /// </summary>
+    private int CustomIndex => BasePeriodNames.Length + _years.Count;
+
     [ObservableProperty]
     private int _selectedDateFilterIndex = 1;
 
@@ -110,7 +137,13 @@ public partial class StatisticsViewModel : ObservableObject
     private string _overviewBestDayText = "нет данных";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPeriodComparison))]
     private string _periodComparisonText = string.Empty;
+
+    /// <summary>
+    /// Есть ли предыдущий период для сравнения
+    /// </summary>
+    public bool HasPeriodComparison => !string.IsNullOrEmpty(PeriodComparisonText);
 
     #endregion
 
@@ -237,7 +270,77 @@ public partial class StatisticsViewModel : ObservableObject
     private async Task LoadStatisticsAsync()
     {
         _loadedTabs.Clear();
+        await RefreshPeriodOptionsAsync();
         await LoadCurrentTabAsync();
+    }
+
+    /// <summary>
+    /// Обновляет список периодов по годам, в которые было чтение, сохраняя текущий выбор
+    /// </summary>
+    private async Task RefreshPeriodOptionsAsync()
+    {
+        var info = await _statisticsService.GetReadingPeriodsInfoAsync();
+        _firstReadingDate = info.FirstReadingDate;
+
+        if (info.Years.SequenceEqual(_years))
+            return;
+
+        var oldIndex = SelectedDateFilterIndex;
+        var wasCustom = oldIndex == CustomIndex;
+        var yearIndex = oldIndex - BasePeriodNames.Length;
+        int? selectedYear = yearIndex >= 0 && yearIndex < _years.Count ? _years[yearIndex] : null;
+
+        _isUpdatingPeriods = true;
+        try
+        {
+            _years = info.Years;
+            PeriodOptions = new ObservableCollection<string>(
+                BasePeriodNames
+                    .Concat(_years.Select(y => $"За {y} год"))
+                    .Append(CustomPeriodName));
+
+            var newIndex = oldIndex;
+            if (wasCustom)
+                newIndex = CustomIndex;
+            else if (selectedYear.HasValue)
+            {
+                var pos = _years.IndexOf(selectedYear.Value);
+                newIndex = pos >= 0 ? BasePeriodNames.Length + pos : 0;
+            }
+
+            SelectedDateFilterIndex = newIndex;
+
+            // Picker может сбросить выбор после смены списка, поэтому проверяем ещё раз
+            await Task.Yield();
+            if (SelectedDateFilterIndex != newIndex)
+                SelectedDateFilterIndex = newIndex;
+        }
+        finally
+        {
+            _isUpdatingPeriods = false;
+        }
+    }
+
+    /// <summary>
+    /// Определяет границы выбранного периода
+    /// </summary>
+    private (DateTime? Start, DateTime? End) ResolveDateRange()
+    {
+        var index = SelectedDateFilterIndex;
+        if (index >= 0 && index < BasePeriodNames.Length)
+            return _dateFilterService.GetDateRange(index);
+
+        var yearIndex = index - BasePeriodNames.Length;
+        if (yearIndex >= 0 && yearIndex < _years.Count)
+        {
+            var year = _years[yearIndex];
+            return (new DateTime(year, 1, 1), new DateTime(year, 12, 31));
+        }
+
+        if (index == CustomIndex)
+            return (StartDate, EndDate);
+
+        return (null, null);
     }
 
     [RelayCommand]
@@ -254,17 +357,21 @@ public partial class StatisticsViewModel : ObservableObject
     [RelayCommand]
     private async Task DateFilterChangedAsync()
     {
-        if (SelectedDateFilterIndex == 6)
+        if (_isUpdatingPeriods || SelectedDateFilterIndex < 0)
+            return;
+
+        if (SelectedDateFilterIndex == CustomIndex)
         {
             IsCustomDateRangeVisible = true;
             EndDate = DateTime.Now;
-            StartDate = DateTime.Now.AddDays(-30);
+            StartDate = _firstReadingDate ?? DateTime.Now.AddDays(-30);
         }
         else
         {
             IsCustomDateRangeVisible = false;
-            await LoadStatisticsAsync();
         }
+
+        await LoadStatisticsAsync();
     }
 
     [RelayCommand]
@@ -317,9 +424,10 @@ public partial class StatisticsViewModel : ObservableObject
     private async Task LoadCurrentTabAsync()
     {
         var tab = SelectedTab;
-        var (startDate, endDate) = _dateFilterService.GetDateRange(SelectedDateFilterIndex, StartDate, EndDate);
-        if (startDate == null && endDate == null && SelectedDateFilterIndex == 6)
+        if (_isUpdatingPeriods || SelectedDateFilterIndex < 0)
             return;
+
+        var (startDate, endDate) = ResolveDateRange();
 
         switch (tab)
         {
@@ -371,15 +479,15 @@ public partial class StatisticsViewModel : ObservableObject
             ? $"{kpi.BestDayPages} стр. ({kpi.BestDayDate:dd.MM.yyyy})"
             : "нет данных";
 
-        if (!kpi.HasPreviousPeriod)
-            PeriodComparisonText = "Сравнение доступно для выбранного периода (не «За все время»)";
-        else if (kpi.PagesInPreviousPeriod == 0)
-            PeriodComparisonText = $"Прошлый период: 0 стр., текущий: {kpi.PagesInPeriod} стр.";
-        else
+        if (kpi.HasPreviousPeriod)
         {
             var change = ((double)kpi.PagesInPeriod - kpi.PagesInPreviousPeriod) / kpi.PagesInPreviousPeriod * 100;
             var sign = change > 0 ? "+" : string.Empty;
-            PeriodComparisonText = $"{sign}{change:F0}% к прошлому периоду ({kpi.PagesInPreviousPeriod} стр. → {kpi.PagesInPeriod} стр.)";
+            PeriodComparisonText = $"{sign}{change:F0}% к {kpi.PreviousPeriodLabel} ({kpi.PagesInPreviousPeriod} стр. → {kpi.PagesInPeriod} стр.)";
+        }
+        else
+        {
+            PeriodComparisonText = string.Empty;
         }
     }
 

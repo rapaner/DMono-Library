@@ -5,6 +5,7 @@ namespace Library.Services
     public interface IStatisticsService
     {
         Task<StatisticsPageData> GetStatisticsPageDataAsync(DateTime? startDate = null, DateTime? endDate = null, string? searchText = null);
+        Task<ReadingPeriodsInfo> GetReadingPeriodsInfoAsync();
         Task<OverviewKpiData> GetOverviewKpiAsync(DateTime? startDate = null, DateTime? endDate = null);
         Task<ActivityData> GetActivityDataAsync(DateTime? startDate = null, DateTime? endDate = null);
         Task<BooksTabData> GetBooksDataAsync(DateTime? startDate = null, DateTime? endDate = null, string? searchText = null);
